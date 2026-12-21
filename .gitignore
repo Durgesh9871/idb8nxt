@@ -1,0 +1,78 @@
+
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+.conda/
+
+# Environment Variables & Secrets
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# =========================
+# FastAPI
+# =========================
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+
+# Logs
+*.log
+logs/
+
+# Vector databases / local indexes
+chroma_db/
+chroma/
+faiss_index/
+vector_store/
+qdrant_storage/
+storage/
+
+# Model weights and checkpoints
+models/
+checkpoints/
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.onnx
+
+# Embedding caches
+.embedding_cache/
+.cache/
+huggingface_cache/
+
+# Pinecone
+.pinecone/
+pinecone_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# =========================
+# IDE / OS
+# =========================
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Build / Distribution
+build/
+dist/
+*.egg-info/
