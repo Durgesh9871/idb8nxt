@@ -36,6 +36,7 @@ celery[redis]>=5.5,<6.0
 pydantic-settings
 python-dotenv
 sqlalchemy>=2.0,<3.0
+sqlalchemy[asyncio]
 alembic>=1.14,<2.0
 
 psycopg[binary,pool]>=3.2,<4.0
