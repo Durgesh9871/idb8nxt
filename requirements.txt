@@ -20,6 +20,7 @@ uvicorn
 
 # lite
 litellm
+pinecone
 
 
 rich

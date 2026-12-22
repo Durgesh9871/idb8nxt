@@ -1,5 +1,6 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import Literal
+from pydantic import SecretStr
 
 
 class Settings(BaseSettings):
@@ -12,8 +13,10 @@ class Settings(BaseSettings):
     environment: Literal["development", "testing", "production"] = "development"
     frontend_origin: str = "http://localhost:5173"
 
-    langsmith_tracing: bool = True
-    langsmith_project: str = "tenant-rag"
+    # langsmith_tracing: bool = True
+    # langsmith_project: str = "tenant-rag"
+    gemini_api_key: SecretStr
+    groq_api_key: SecretStr
     database_url: str
 
     guest_cookie_name: str = "guest_session"
@@ -21,6 +24,14 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
     cookie_samesite: Literal["lax", "strict", "none"] = "lax"
 
+    embedding_model: str = "gemini/gemini-embedding-001"
+    # embedding_api_key: str
+    embedding_dimension: int = 3072
+    embedding_batch_size: int = 32
+
+    pinecone_api_key: SecretStr
+    pinecone_index_name: str = "groundcheck"
+    pinecone_namespace: str = "policy-documents"    
 
 
 settings = Settings()
