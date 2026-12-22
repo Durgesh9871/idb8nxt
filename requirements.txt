@@ -11,7 +11,7 @@ requests
 uvicorn
 litellm
 pinecone
-sentence-transformers
+flashrank
 rich
 langgraph
 redis>=5.0,<6.0

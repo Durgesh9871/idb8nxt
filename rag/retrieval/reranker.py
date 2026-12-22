@@ -10,7 +10,7 @@ from rag.retrieval.types import HybridRetrievedChunk
 logger = logging.getLogger(__name__)
 
 
-class CrossEncoderReranker:
+class FlashRankReranker:
     def __init__(self, model_name: str) -> None:
         self.model_name = model_name
         self._model: Any = None
@@ -21,9 +21,12 @@ class CrossEncoderReranker:
             return self._model
         async with self._model_lock:
             if self._model is None:
-                from sentence_transformers import CrossEncoder
+                from flashrank import Ranker
 
-                self._model = await asyncio.to_thread(CrossEncoder, self.model_name)
+                self._model = await asyncio.to_thread(
+                    Ranker,
+                    model_name=self.model_name,
+                )
         return self._model
 
     async def rerank(
@@ -37,21 +40,29 @@ class CrossEncoderReranker:
         if not candidates or not settings.reranker_enabled:
             return candidates[:limit]
         try:
+            from flashrank import RerankRequest
+
             model = await self._get_model()
-            scores = await asyncio.to_thread(
-                model.predict,
-                [(query, candidate.content) for candidate in candidates],
-            )
-            reranked = [
-                replace(candidate, reranker_score=float(score))
-                for candidate, score in zip(candidates, scores, strict=True)
+            passages = [
+                {
+                    "id": str(index),
+                    "text": candidate.content,
+                    "meta": {"candidate_index": index},
+                }
+                for index, candidate in enumerate(candidates)
             ]
-            reranked.sort(
-                key=lambda candidate: candidate.reranker_score
-                if candidate.reranker_score is not None
-                else float("-inf"),
-                reverse=True,
-            )
+            request = RerankRequest(query=query, passages=passages)
+            results = await asyncio.to_thread(model.rerank, request)
+
+            reranked: list[HybridRetrievedChunk] = []
+            for result in results:
+                candidate_index = int(result["meta"]["candidate_index"])
+                reranked.append(
+                    replace(
+                        candidates[candidate_index],
+                        reranker_score=float(result["score"]),
+                    )
+                )
             return reranked[:limit]
         except Exception:
             if not settings.reranker_fail_open:
@@ -60,4 +71,4 @@ class CrossEncoderReranker:
             return candidates[:limit]
 
 
-reranker = CrossEncoderReranker(settings.reranker_model)
+reranker = FlashRankReranker(settings.reranker_model)
