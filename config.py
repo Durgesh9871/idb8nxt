@@ -33,12 +33,16 @@ class Settings(BaseSettings):
     llm_max_output_tokens: int = 2048
 
     reranker_enabled: bool = True
-    reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    reranker_model: str = "ms-marco-TinyBERT-L-2-v2"
     reranker_top_k: int = 5
     reranker_fail_open: bool = True
     max_query_characters: int = 4000
     max_answer_characters: int = 20000
     max_evidence_characters: int = 16000
+    max_verification_claims: int = 25
+    verification_concurrency: int = 3
+    verification_candidate_top_k: int = 20
+    verification_evidence_top_k: int = 5
 
 
 settings = Settings()
