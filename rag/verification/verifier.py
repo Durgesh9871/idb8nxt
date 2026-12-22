@@ -26,7 +26,7 @@ class EvidenceVerifier:
             return VerifiedClaim(
                 judgement=ClaimJudgement(
                     verdict="NOT_VERIFIABLE",
-                    explanation="No relevant evidence was retrieved from the reference document.",
+                    explanation="I don't know",
                     evidence_chunk_ids=[],
                     confidence=1.0,
                 ),
@@ -36,8 +36,8 @@ class EvidenceVerifier:
         evidence_by_id = {str(item.chunk_id): item for item in evidence}
         blocks = "\n\n".join(
             (
-                f"<evidence chunk_id=\"{item.chunk_id}\" "
-                f"page=\"{item.page_number}\" section=\"{item.section_title}\">\n"
+                f'<evidence chunk_id="{item.chunk_id}" '
+                f'page="{item.page_number}" section="{item.section_title}">\n'
                 f"{item.content}\n</evidence>"
             )
             for item in evidence
@@ -53,13 +53,18 @@ class EvidenceVerifier:
                     "PARTIALLY_SUPPORTED when only some material parts are established; "
                     "CONTRADICTED when the evidence states the opposite; UNSUPPORTED when the "
                     "reference does not establish the claim; NOT_VERIFIABLE only when the "
-                    "highlighted text is genuinely ambiguous or non-factual even after using "
-                    "the source-answer context. The highlighted claim may be a short item from "
-                    "a coordinated list: use the source answer only to resolve its omitted "
-                    "subject or predicate, then judge only the assertion represented by that "
-                    "highlighted span. Cite only provided chunk IDs. "
-                    "Do not use outside knowledge. Keep the explanation concise. "
-                    "confidence must be a JSON number from 0.0 to 1.0, never a word."
+                    "claim is genuinely ambiguous or non-factual even after using the "
+                    "source-answer context. Evaluate the claim in <highlighted_claim_span>, "
+                    "using <source_answer> only if needed to resolve any remaining pronouns "
+                    "or omitted context. If there is not enough evidence or information in "
+                    "the supplied reference passages to support, partially support, or "
+                    "contradict the claim, do not guess, speculate, or use outside "
+                    'knowledge—directly set explanation to "I don\'t know", set '
+                    'evidence_chunk_ids to [], and set verdict to "UNSUPPORTED" (or '
+                    '"NOT_VERIFIABLE" if the claim is genuinely ambiguous or non-factual). '
+                    "Cite only provided chunk IDs. Do not use outside knowledge. Keep the "
+                    "explanation concise. confidence must be a JSON number from 0.0 to 1.0, "
+                    "never a word."
                 ),
             },
             {
@@ -80,7 +85,10 @@ class EvidenceVerifier:
             for chunk_id in dict.fromkeys(judgement.evidence_chunk_ids)
             if chunk_id in evidence_by_id
         ]
-        if judgement.verdict in {"SUPPORTED", "PARTIALLY_SUPPORTED", "CONTRADICTED"} and not cited:
+        if (
+            judgement.verdict in {"SUPPORTED", "PARTIALLY_SUPPORTED", "CONTRADICTED"}
+            and not cited
+        ):
             judgement = ClaimJudgement(
                 verdict="NOT_VERIFIABLE",
                 explanation="The model did not provide a valid reference citation for its verdict.",
