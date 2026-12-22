@@ -72,6 +72,7 @@ class LLMGateway:
                         "api_key": api_key,
                         "temperature": temperature,
                         "max_tokens": settings.llm_max_output_tokens,
+                        "drop_params": True,
                     }
                     if json_mode:
                         kwargs["response_format"] = {"type": "json_object"}

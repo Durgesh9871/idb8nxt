@@ -53,7 +53,8 @@ class EvidenceVerifier:
                     "CONTRADICTED when the evidence states the opposite; UNSUPPORTED when the "
                     "evidence is relevant but does not establish the claim; NOT_VERIFIABLE when "
                     "the evidence is insufficient or unrelated. Cite only provided chunk IDs. "
-                    "Do not use outside knowledge. Keep the explanation concise."
+                    "Do not use outside knowledge. Keep the explanation concise. "
+                    "confidence must be a JSON number from 0.0 to 1.0, never a word."
                 ),
             },
             {
