@@ -55,7 +55,12 @@ class AnswerVerificationService:
 
         async def run(index: int, claim: ExtractedClaim) -> ClaimVerificationResponse:
             async with semaphore:
-                return await self._verify_claim(index, claim, document_id)
+                return await self._verify_claim(
+                    index,
+                    claim,
+                    document_id,
+                    source_answer=clean_answer,
+                )
 
         results = await asyncio.gather(
             *(run(index, claim) for index, claim in enumerate(claims))
@@ -67,6 +72,8 @@ class AnswerVerificationService:
         index: int,
         claim: ExtractedClaim,
         document_id: uuid.UUID,
+        *,
+        source_answer: str,
     ) -> ClaimVerificationResponse:
         # Every concurrent claim owns its own SQLAlchemy session.
         async with AsyncSessionLocal() as claim_db:
@@ -81,7 +88,11 @@ class AnswerVerificationService:
             candidates,
             max_characters=settings.max_evidence_characters,
         )
-        verified = await evidence_verifier.verify(claim=claim.text, evidence=evidence)
+        verified = await evidence_verifier.verify(
+            claim=claim.text,
+            source_answer=source_answer,
+            evidence=evidence,
+        )
         return ClaimVerificationResponse(
             claim_index=index,
             claim_text=claim.text,

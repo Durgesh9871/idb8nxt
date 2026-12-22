@@ -19,6 +19,7 @@ class EvidenceVerifier:
         self,
         *,
         claim: str,
+        source_answer: str,
         evidence: list[HybridRetrievedChunk],
     ) -> VerifiedClaim:
         if not evidence:
@@ -51,15 +52,23 @@ class EvidenceVerifier:
                     "SUPPORTED when all material parts are directly established; "
                     "PARTIALLY_SUPPORTED when only some material parts are established; "
                     "CONTRADICTED when the evidence states the opposite; UNSUPPORTED when the "
-                    "evidence is relevant but does not establish the claim; NOT_VERIFIABLE when "
-                    "the evidence is insufficient or unrelated. Cite only provided chunk IDs. "
+                    "reference does not establish the claim; NOT_VERIFIABLE only when the "
+                    "highlighted text is genuinely ambiguous or non-factual even after using "
+                    "the source-answer context. The highlighted claim may be a short item from "
+                    "a coordinated list: use the source answer only to resolve its omitted "
+                    "subject or predicate, then judge only the assertion represented by that "
+                    "highlighted span. Cite only provided chunk IDs. "
                     "Do not use outside knowledge. Keep the explanation concise. "
                     "confidence must be a JSON number from 0.0 to 1.0, never a word."
                 ),
             },
             {
                 "role": "user",
-                "content": f"<claim>\n{claim}\n</claim>\n\n{blocks}",
+                "content": (
+                    f"<source_answer>\n{source_answer}\n</source_answer>\n\n"
+                    f"<highlighted_claim_span>\n{claim}\n</highlighted_claim_span>\n\n"
+                    f"{blocks}"
+                ),
             },
         ]
         judgement = await self.gateway.generate_structured(
