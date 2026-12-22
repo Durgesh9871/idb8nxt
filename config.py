@@ -9,7 +9,7 @@ class Settings(BaseSettings):
 
     app_name: str = "Tenant RAG"
     environment: Literal["development", "testing", "production"] = "development"
-    frontend_origin: str = "http://localhost:5173"
+    frontend_origin: str 
     gemini_api_key: SecretStr
     groq_api_key: SecretStr
     database_url: str
