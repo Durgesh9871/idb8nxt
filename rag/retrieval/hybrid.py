@@ -1,4 +1,3 @@
-import asyncio
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,19 +19,18 @@ class HybridRetriever:
         sparse_top_k: int = 20,
         final_top_k: int = 10,
     ) -> list[HybridRetrievedChunk]:
-        dense_results, sparse_results = await asyncio.gather(
-            dense_retriever.retrieve(
-                db=db,
-                query=query,
-                document_id=document_id,
-                top_k=dense_top_k,
-            ),
-            sparse_retriever.retrieve(
-                db=db,
-                query=query,
-                document_id=document_id,
-                top_k=sparse_top_k,
-            ),
+        dense_results = await dense_retriever.retrieve(
+            db=db,
+            query=query,
+            document_id=document_id,
+            top_k=dense_top_k,
+        )
+
+        sparse_results = await sparse_retriever.retrieve(
+            db=db,
+            query=query,
+            document_id=document_id,
+            top_k=sparse_top_k,
         )
 
         return reciprocal_rank_fusion(
