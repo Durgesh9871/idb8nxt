@@ -85,12 +85,16 @@ class LLMGateway:
                     # attempt so malformed primary output triggers the fallback.
                     return parser(content.strip())
                 except Exception as error:
+                    detail = " ".join(str(error).split())[:300]
                     failures.append(
-                        f"{model} attempt {attempt + 1}: {type(error).__name__}"
+                        f"{model} attempt {attempt + 1}: "
+                        f"{type(error).__name__}: {detail}"
                     )
                     logger.warning(
-                        "LLM provider attempt failed",
-                        extra={"model": model, "attempt": attempt + 1},
+                        "LLM provider attempt failed: model=%s attempt=%s error=%s",
+                        model,
+                        attempt + 1,
+                        detail,
                     )
         raise LLMGatewayError("All configured LLM providers failed: " + "; ".join(failures))
 

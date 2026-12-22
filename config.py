@@ -26,8 +26,8 @@ class Settings(BaseSettings):
     pinecone_index_name: str = "groundcheck"
     pinecone_namespace: str = "policy-documents"
 
-    llm_primary_model: str = "groq/llama-3.3-70b-versatile"
-    llm_fallback_model: str = "gemini/gemini-2.5-flash"
+    llm_primary_model: str = "groq/openai/gpt-oss-20b"
+    llm_fallback_model: str = "gemini/gemini-3.5-flash-lite"
     llm_timeout_seconds: float = 30.0
     llm_max_retries_per_provider: int = 1
     llm_max_output_tokens: int = 2048
