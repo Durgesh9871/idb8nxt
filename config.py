@@ -46,7 +46,9 @@ class Settings(BaseSettings):
     retrieval_source_rescue_k: int = 3
     retrieval_negation_rescue_k: int = 2
 
-    document_storage_dir: str = "storage/documents"
+    supabase_url: str
+    supabase_service_role_key: SecretStr
+    supabase_storage_bucket: str = "reference-documents"
     document_max_upload_bytes: int = 10 * 1024 * 1024
     document_upload_chunk_bytes: int = 1024 * 1024
 

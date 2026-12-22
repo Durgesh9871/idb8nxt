@@ -1,11 +1,13 @@
 import asyncio
 import uuid
 from collections import Counter
+from datetime import datetime, timezone
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.database.session import AsyncSessionLocal
 from backend.repositories.document import DocumentRepository
+from backend.repositories.verification import VerificationRepository
 from backend.schema.verification import (
     ClaimVerificationResponse,
     EvidenceResponse,
@@ -65,7 +67,15 @@ class AnswerVerificationService:
         results = await asyncio.gather(
             *(run(index, claim) for index, claim in enumerate(claims))
         )
-        return self._build_response(document_id, results)
+        response = self._build_response(document_id, results)
+        await VerificationRepository.create(
+            db,
+            guest_session_id=guest_session_id,
+            document_title=document.name,
+            answer_text=clean_answer,
+            response=response,
+        )
+        return response
 
     @staticmethod
     async def _verify_claim(
@@ -139,6 +149,7 @@ class AnswerVerificationService:
             total_claims=total,
             verdict_counts=dict(counts),
             claims=claims,
+            created_at=datetime.now(timezone.utc),
         )
 
 

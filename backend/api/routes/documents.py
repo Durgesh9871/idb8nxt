@@ -31,6 +31,7 @@ from backend.services.document_processing import document_processing_service
 from backend.services.file_storage import (
     DocumentTooLargeError,
     InvalidDocumentContentError,
+    ObjectStorageError,
     UnsupportedDocumentTypeError,
 )
 
@@ -88,6 +89,11 @@ async def upload_document(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(error),
+        ) from error
+    except ObjectStorageError as error:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Document storage is temporarily unavailable.",
         ) from error
     except ValueError as error:
         raise HTTPException(

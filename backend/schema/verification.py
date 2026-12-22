@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -46,3 +47,36 @@ class VerificationResponse(BaseModel):
     total_claims: int
     verdict_counts: dict[str, int]
     claims: list[ClaimVerificationResponse]
+    created_at: datetime
+
+
+class VerificationHistoryItem(BaseModel):
+    verification_id: uuid.UUID
+    document_id: uuid.UUID
+    document_title: str
+    answer_preview: str
+    overall_verdict: Literal["SUPPORTED", "PARTIALLY_SUPPORTED", "NEEDS_REVIEW", "NO_CLAIMS"]
+    support_score: float = Field(ge=0.0, le=1.0)
+    total_claims: int = Field(ge=0)
+    created_at: datetime
+
+
+class VerificationHistoryListResponse(BaseModel):
+    items: list[VerificationHistoryItem]
+    total: int = Field(ge=0)
+    page: int = Field(ge=1)
+    page_size: int = Field(ge=1)
+
+
+class VerificationHistoryDetailResponse(VerificationResponse):
+    document_title: str
+    answer_text: str
+
+
+class VerificationStatsResponse(BaseModel):
+    total_runs: int = Field(ge=0)
+    total_claims: int = Field(ge=0)
+    supported_claims: int = Field(ge=0)
+    supported_claim_percentage: float = Field(ge=0.0, le=100.0)
+    needs_review_runs: int = Field(ge=0)
+    verdict_distribution: dict[str, int]

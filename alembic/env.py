@@ -6,7 +6,7 @@ from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from backend.database.base import Base
-from backend.database.model import GuestSession
+from backend.database.model import Document, DocumentChunk, GuestSession, VerificationRun
 from config import settings
 
 

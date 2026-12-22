@@ -1,6 +1,5 @@
 import logging
 import uuid
-from pathlib import Path
 
 from fastapi import UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -82,13 +81,16 @@ class DocumentManagementService:
                 guest_session_id=guest_session_id,
                 visibility="PRIVATE",
                 source_type="UPLOAD",
+                storage_path=stored.storage_key,
             )
         except Exception:
-            await self.storage.remove(stored.path)
+            await self.storage.remove(stored.storage_key)
             raise
+        finally:
+            await self.storage.cleanup_temporary(stored.path)
 
         if result.is_duplicate:
-            await self.storage.remove(stored.path)
+            await self.storage.remove(stored.storage_key)
         document = await self.get_document(
             db,
             document_id=result.document_id,
@@ -151,7 +153,7 @@ class DocumentManagementService:
         await db.commit()
 
         try:
-            await self.storage.remove(Path(document.storage_path))
+            await self.storage.remove(document.storage_path)
         except Exception:
             logger.exception(
                 "Document row was deleted but stored file cleanup failed",

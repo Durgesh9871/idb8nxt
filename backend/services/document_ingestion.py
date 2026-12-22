@@ -26,6 +26,7 @@ class DocumentIngestionService:
         visibility: str,
         source_type: str,
         original_filename: str | None = None,
+        storage_path: str | None = None,
     ) -> DocumentIngestionResult:
         self._validate_ownership(guest_session_id=guest_session_id, visibility=visibility)
         display_filename = original_filename or file_path.name
@@ -68,7 +69,7 @@ class DocumentIngestionService:
             text_checksum=prepared.text_checksum,
             mime_type=mime_type,
             file_size_bytes=file_path.stat().st_size,
-            storage_path=str(file_path),
+            storage_path=storage_path or str(file_path),
             source_type=source_type,
             visibility=visibility,
             processing_status="CHUNKING",

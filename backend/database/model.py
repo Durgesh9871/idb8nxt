@@ -6,7 +6,9 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Float,
     Integer,
+    Index,
     String,
     Text,
     UniqueConstraint,
@@ -327,4 +329,67 @@ class DocumentChunk(Base):
         DateTime(timezone=True),
         nullable=False,
         server_default=func.now(),
+    )
+
+
+class VerificationRun(Base):
+    __tablename__ = "verification_runs"
+
+    __table_args__ = (
+        CheckConstraint(
+            "overall_verdict IN ('SUPPORTED', 'PARTIALLY_SUPPORTED', 'NEEDS_REVIEW', 'NO_CLAIMS')",
+            name="ck_verification_runs_overall_verdict",
+        ),
+        CheckConstraint(
+            "support_score >= 0 AND support_score <= 1",
+            name="ck_verification_runs_support_score",
+        ),
+        CheckConstraint(
+            "total_claims >= 0",
+            name="ck_verification_runs_total_claims",
+        ),
+        Index(
+            "ix_verification_runs_guest_created_at",
+            "guest_session_id",
+            "created_at",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+
+    guest_session_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("guest_sessions.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    # This is an immutable audit snapshot rather than a foreign key: deleting an
+    # uploaded document must not erase its completed verification history.
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        nullable=False,
+        index=True,
+    )
+
+    document_title: Mapped[str] = mapped_column(String(255), nullable=False)
+    answer_text: Mapped[str] = mapped_column(Text, nullable=False)
+    overall_verdict: Mapped[str] = mapped_column(String(30), nullable=False, index=True)
+    support_score: Mapped[float] = mapped_column(Float, nullable=False)
+    total_claims: Mapped[int] = mapped_column(Integer, nullable=False)
+    verdict_counts: Mapped[dict] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        server_default="{}",
+    )
+    result_payload: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        index=True,
     )
