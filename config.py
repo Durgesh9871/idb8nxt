@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     verification_concurrency: int = 3
     verification_candidate_top_k: int = 20
     verification_evidence_top_k: int = 5
+    retrieval_source_rescue_k: int = 2
 
 
 settings = Settings()

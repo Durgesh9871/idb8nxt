@@ -32,11 +32,41 @@ class RetrievalPipeline:
             sparse_top_k=candidate_top_k,
             final_top_k=candidate_top_k,
         )
-        return await self.result_reranker.rerank(
+        reranked = await self.result_reranker.rerank(
             query=clean_query,
             candidates=candidates,
             top_k=final_top_k or settings.reranker_top_k,
         )
+        return self._preserve_source_leaders(reranked, candidates)
+
+    @staticmethod
+    def _preserve_source_leaders(
+        reranked: list[HybridRetrievedChunk],
+        candidates: list[HybridRetrievedChunk],
+    ) -> list[HybridRetrievedChunk]:
+        """Keep decisive dense/sparse hits that a small reranker may demote.
+
+        Negation is a common reranker failure mode. Preserving a few source
+        leaders improves contradiction detection without changing the query.
+        """
+        rescue_k = settings.retrieval_source_rescue_k
+        dense_leaders = sorted(
+            (item for item in candidates if item.dense_rank is not None),
+            key=lambda item: item.dense_rank or 10**9,
+        )[:rescue_k]
+        sparse_leaders = sorted(
+            (item for item in candidates if item.sparse_rank is not None),
+            key=lambda item: item.sparse_rank or 10**9,
+        )[:rescue_k]
+
+        combined: list[HybridRetrievedChunk] = []
+        seen = set()
+        for item in [*reranked, *dense_leaders, *sparse_leaders]:
+            if item.chunk_id in seen:
+                continue
+            seen.add(item.chunk_id)
+            combined.append(item)
+        return combined
 
 
 retrieval_pipeline = RetrievalPipeline(hybrid_retriever, reranker)
