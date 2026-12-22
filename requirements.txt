@@ -11,7 +11,6 @@ requests
 uvicorn
 litellm
 pinecone
-sentence-transformers
 rich
 langgraph
 redis>=5.0,<6.0
@@ -29,3 +28,4 @@ sqlalchemy[asyncio]
 alembic>=1.14,<2.0
 psycopg[binary,pool]>=3.2,<4.0
 langgraph-checkpoint-postgres
+flashrank
