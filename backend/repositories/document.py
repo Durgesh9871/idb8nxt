@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import or_, select
+from sqlalchemy import case, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.database.model import Document
@@ -77,3 +77,84 @@ class DocumentRepository:
                 Document.original_filename == filename,
             )
         )
+
+    @staticmethod
+    async def find_by_id(db: AsyncSession, document_id: uuid.UUID) -> Document | None:
+        return await db.get(Document, document_id)
+
+    @staticmethod
+    async def list_accessible(
+        db: AsyncSession,
+        guest_session_id: uuid.UUID,
+    ) -> list[tuple[Document, int]]:
+        from backend.database.model import DocumentChunk
+
+        chunk_count = (
+            select(func.count(DocumentChunk.id))
+            .where(DocumentChunk.document_id == Document.id)
+            .correlate(Document)
+            .scalar_subquery()
+        )
+        rows = await db.execute(
+            select(Document, chunk_count.label("chunk_count"))
+            .where(
+                or_(
+                    Document.visibility == "SYSTEM",
+                    Document.guest_session_id == guest_session_id,
+                )
+            )
+            .order_by(
+                case((Document.visibility == "SYSTEM", 0), else_=1),
+                Document.created_at.desc(),
+            )
+        )
+        return [(document, int(count)) for document, count in rows.all()]
+
+    @staticmethod
+    async def find_accessible_with_chunk_count(
+        db: AsyncSession,
+        *,
+        document_id: uuid.UUID,
+        guest_session_id: uuid.UUID,
+    ) -> tuple[Document, int] | None:
+        from backend.database.model import DocumentChunk
+
+        chunk_count = (
+            select(func.count(DocumentChunk.id))
+            .where(DocumentChunk.document_id == Document.id)
+            .correlate(Document)
+            .scalar_subquery()
+        )
+        row = (
+            await db.execute(
+                select(Document, chunk_count.label("chunk_count")).where(
+                    Document.id == document_id,
+                    or_(
+                        Document.visibility == "SYSTEM",
+                        Document.guest_session_id == guest_session_id,
+                    ),
+                )
+            )
+        ).one_or_none()
+        if row is None:
+            return None
+        return row[0], int(row[1])
+
+    @staticmethod
+    async def find_owned_private(
+        db: AsyncSession,
+        *,
+        document_id: uuid.UUID,
+        guest_session_id: uuid.UUID,
+    ) -> Document | None:
+        return await db.scalar(
+            select(Document).where(
+                Document.id == document_id,
+                Document.visibility == "PRIVATE",
+                Document.guest_session_id == guest_session_id,
+            )
+        )
+
+    @staticmethod
+    async def delete_by_id(db: AsyncSession, document_id: uuid.UUID) -> None:
+        await db.execute(delete(Document).where(Document.id == document_id))

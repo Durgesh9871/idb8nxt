@@ -9,31 +9,19 @@ from config import settings
 
 class PineconeVectorStore:
     def __init__(self) -> None:
-        client = Pinecone(
-            api_key=settings.pinecone_api_key.get_secret_value(),
-        )
+        client = Pinecone(api_key=settings.pinecone_api_key.get_secret_value())
+        self.index = client.Index(settings.pinecone_index_name)
 
-        self.index = client.Index(
-            settings.pinecone_index_name,
-        )
-
-    async def upsert(
-        self,
-        records: list[dict[str, Any]],
-    ) -> None:
+    async def upsert(self, records: list[dict[str, Any]]) -> None:
         if not records:
             return
-
-        operation = partial(
-            self.index.upsert,
-            vectors=records,
-            namespace=settings.pinecone_namespace,
+        await asyncio.to_thread(
+            partial(
+                self.index.upsert,
+                vectors=records,
+                namespace=settings.pinecone_namespace,
+            )
         )
-
-        await asyncio.to_thread(operation)
-
-
-
 
     async def query(
         self,
@@ -42,20 +30,27 @@ class PineconeVectorStore:
         document_id: str,
         top_k: int = 10,
     ):
-        operation = partial(
-            self.index.query,
-            vector=vector,
-            top_k=top_k,
-            namespace=settings.pinecone_namespace,
-            filter={
-                "document_id": {
-                    "$eq": document_id,
-                }
-            },
-            include_metadata=True,
+        return await asyncio.to_thread(
+            partial(
+                self.index.query,
+                vector=vector,
+                top_k=top_k,
+                namespace=settings.pinecone_namespace,
+                filter={"document_id": {"$eq": document_id}},
+                include_metadata=True,
+            )
         )
 
-        return await asyncio.to_thread(operation)
+    async def delete_ids(self, vector_ids: list[str]) -> None:
+        if not vector_ids:
+            return
+        await asyncio.to_thread(
+            partial(
+                self.index.delete,
+                ids=vector_ids,
+                namespace=settings.pinecone_namespace,
+            )
+        )
 
 
 pinecone_vector_store = PineconeVectorStore()
