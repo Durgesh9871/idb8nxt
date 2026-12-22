@@ -1,20 +1,15 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import Literal
+
 from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        extra="ignore",
-    )
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
     app_name: str = "Tenant RAG"
     environment: Literal["development", "testing", "production"] = "development"
     frontend_origin: str = "http://localhost:5173"
-
-    # langsmith_tracing: bool = True
-    # langsmith_project: str = "tenant-rag"
     gemini_api_key: SecretStr
     groq_api_key: SecretStr
     database_url: str
@@ -25,13 +20,25 @@ class Settings(BaseSettings):
     cookie_samesite: Literal["lax", "strict", "none"] = "lax"
 
     embedding_model: str = "gemini/gemini-embedding-001"
-    # embedding_api_key: str
     embedding_dimension: int = 3072
     embedding_batch_size: int = 32
-
     pinecone_api_key: SecretStr
     pinecone_index_name: str = "groundcheck"
-    pinecone_namespace: str = "policy-documents"    
+    pinecone_namespace: str = "policy-documents"
+
+    llm_primary_model: str = "groq/llama-3.3-70b-versatile"
+    llm_fallback_model: str = "gemini/gemini-2.5-flash"
+    llm_timeout_seconds: float = 30.0
+    llm_max_retries_per_provider: int = 1
+    llm_max_output_tokens: int = 2048
+
+    reranker_enabled: bool = True
+    reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    reranker_top_k: int = 5
+    reranker_fail_open: bool = True
+    max_query_characters: int = 4000
+    max_answer_characters: int = 20000
+    max_evidence_characters: int = 16000
 
 
 settings = Settings()

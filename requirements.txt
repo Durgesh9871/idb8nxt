@@ -3,31 +3,18 @@ langchain-core
 langchain-community
 pypdf
 langchain-text-splitters
-
-
-# Google Gemini (PaLM) Integration
 langchain-google-genai
 google-generativeai
-
-# Groq Integration
 langchain-groq
 groq
-
-
-# Environment Variable Management
 requests
 uvicorn
-
-# lite
 litellm
 pinecone
-
-
+sentence-transformers
 rich
 langgraph
-# langgraph-checkpoint-sqlite
 redis>=5.0,<6.0
-
 fastapi>=0.115,<1.0
 httpx>=0.27,<1.0
 pytest>=8.0,<9.0
@@ -40,7 +27,5 @@ python-dotenv
 sqlalchemy>=2.0,<3.0
 sqlalchemy[asyncio]
 alembic>=1.14,<2.0
-
 psycopg[binary,pool]>=3.2,<4.0
 langgraph-checkpoint-postgres
-

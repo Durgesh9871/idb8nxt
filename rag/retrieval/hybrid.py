@@ -1,14 +1,19 @@
+import asyncio
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rag.retrieval.dense import dense_retriever
+from rag.retrieval.dense import DenseRetriever, dense_retriever
 from rag.retrieval.fusion import reciprocal_rank_fusion
-from rag.retrieval.sparse import sparse_retriever
+from rag.retrieval.sparse import SparseRetriever, sparse_retriever
 from rag.retrieval.types import HybridRetrievedChunk
 
 
 class HybridRetriever:
+    def __init__(self, dense: DenseRetriever, sparse: SparseRetriever) -> None:
+        self.dense = dense
+        self.sparse = sparse
+
     async def retrieve(
         self,
         db: AsyncSession,
@@ -19,20 +24,21 @@ class HybridRetriever:
         sparse_top_k: int = 20,
         final_top_k: int = 10,
     ) -> list[HybridRetrievedChunk]:
-        dense_results = await dense_retriever.retrieve(
-            db=db,
-            query=query,
-            document_id=document_id,
-            top_k=dense_top_k,
+        # Only the sparse call uses `db` while external Gemini/Pinecone work runs in parallel.
+        dense_task = asyncio.create_task(
+            self.dense.search(query=query, document_id=document_id, top_k=dense_top_k)
         )
-
-        sparse_results = await sparse_retriever.retrieve(
-            db=db,
-            query=query,
-            document_id=document_id,
-            top_k=sparse_top_k,
-        )
-
+        try:
+            sparse_results = await self.sparse.retrieve(
+                db=db, query=query, document_id=document_id, top_k=sparse_top_k
+            )
+            dense_matches = await dense_task
+        except BaseException:
+            if not dense_task.done():
+                dense_task.cancel()
+            await asyncio.gather(dense_task, return_exceptions=True)
+            raise
+        dense_results = await self.dense.hydrate(db, dense_matches)
         return reciprocal_rank_fusion(
             dense_results=dense_results,
             sparse_results=sparse_results,
@@ -40,4 +46,4 @@ class HybridRetriever:
         )
 
 
-hybrid_retriever = HybridRetriever()
+hybrid_retriever = HybridRetriever(dense_retriever, sparse_retriever)
