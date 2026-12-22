@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     max_query_characters: int = 4000
     max_answer_characters: int = 20000
     max_evidence_characters: int = 16000
+    max_verification_claims: int = 25
+    verification_concurrency: int = 3
+    verification_candidate_top_k: int = 20
+    verification_evidence_top_k: int = 5
 
 
 settings = Settings()
