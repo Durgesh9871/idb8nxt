@@ -61,7 +61,9 @@ class RetrievalPipeline:
 
         combined: list[HybridRetrievedChunk] = []
         seen = set()
-        for item in [*reranked, *dense_leaders, *sparse_leaders]:
+        # Source leaders come first so the downstream evidence character cap
+        # cannot discard them after long reranked chunks consume the budget.
+        for item in [*dense_leaders, *sparse_leaders, *reranked]:
             if item.chunk_id in seen:
                 continue
             seen.add(item.chunk_id)
