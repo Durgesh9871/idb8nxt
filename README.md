@@ -1,3 +1,9 @@
+#question on which you can test it 
+1. Durgesh worked on mira ai, google , aci , Microsoft 
+2. Durgesh worked is an ai engineer 
+3. Durgesh worked on frontend sometimes and he is frontend developer as well
+
+
 GroundCheck AI — Document-Grounded Answer Verification
 GroundCheck AI verifies whether statements in an AI-generated answer are supported by a selected reference document. It decomposes compound answers into atomic claims, retrieves evidence for each claim, reranks the evidence, and labels every claim as SUPPORTED, CONTRADICTED, or UNSUPPORTED with citations and confidence scores.
 1. Run the project locally
